@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ouroboros Debt Snake</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            font-family: 'Courier New', monospace;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .title {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(45deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            opacity: 0.8;
+            text-align: center;
+            max-width: 800px;
+        }
+
+        .game-layout {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .game-container {
+            position: relative;
+            border: 3px solid #ffd700;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #001;
+        }
+
+        .trading-panel {
+            width: 300px;
+            background: rgba(0,0,0,0.3);
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .panel-title {
+            font-size: 1.2em;
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .portfolio {
+            margin-bottom: 20px;
+        }
+
+        .portfolio-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        .portfolio-label {
+            opacity: 0.7;
+        }
+
+        .portfolio-value {
+            font-weight: bold;
+        }
+
+        .debt { color: #ff4444; }
+        .cash { color: #44ff44; }
+        .bitcoin { color: #ff8844; }
+        .price { color: #ffaa44; }
+        .interest { color: #ff6666; }
+
+        .trading-controls {
+            border-top: 1px solid #444;
+            padding-top: 15px;
+        }
+
+        .sell-section {
+            margin-bottom: 15px;
+        }
+
+        .sell-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .sell-input input {
+            flex: 1;
+            padding: 5px;
+            background: #333;
+            border: 1px solid #666;
+            border-radius: 3px;
+            color: #fff;
+            font-size: 0.9em;
+        }
+
+        .sell-btn {
+            background: #ff8844;
+            color: #000;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .sell-btn:hover {
+            background: #ffaa66;
+        }
+
+        .sell-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        .quick-sell, .quick-debt {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .quick-btn {
+            flex: 1;
+            background: #444;
+            color: #fff;
+            border: none;
+            padding: 7px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            cursor: pointer;
+        }
+
+        .quick-btn:hover {
+            background: #666;
+        }
+
+        .debt-btn {
+            flex: 1;
+            background: #44ff44;
+            color: #000;
+            border: none;
+            padding: 7px;
+            border-radius: 3px;
+            font-size: 0.9em;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .debt-btn:hover {
+            background: #66ff66;
+        }
+
+        .debt-btn:disabled {
+            background: #666;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .ui {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 700px;
+            margin: 20px 0;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .score { color: #44aaff; }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+            opacity: 0.8;
+            max-width: 800px;
+            font-size: 0.9em;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #ff4444;
+            text-align: center;
+            display: none;
+            z-index: 100;
+        }
+
+        .restart-btn {
+            background: #ffd700;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .message {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 215, 0, 0.9);
+            color: #000;
+            padding: 8px 15px;
+            border-radius: 15px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.9em;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-symbol {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .interest-warning {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid #ff4444;
+            border-radius: 5px;
+            padding: 8px;
+            margin-bottom: 10px;
+            font-size: 0.8em;
+            text-align: center;
+        }
+
+        .trade-log {
+            font-size: 0.8em;
+            max-height: 80px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.2);
+            padding: 5px;
+            border-radius: 3px;
+            margin-top: 10px;
+        }
+
+        .trade-entry {
+            margin-bottom: 2px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">₿ OUROBOROS DEBT SNAKE £</h1>
+    <p class="subtitle">Endless Bitcoin accumulation game! Collect Bitcoin while managing your growing debt burden. Your snake grows with debt, making the game progressively harder. The goal: accumulate as much Bitcoin as possible before the debt spiral catches you. <strong>Score = Total Bitcoin Holdings!</strong></p>
+    
+    <div class="ui">
+        <div class="stat">
+            <div class="stat-label">BITCOIN SCORE</div>
+            <div class="stat-value score" id="score">0.0 BTC</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">SPEED</div>
+            <div class="stat-value" id="speed">1</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">SNAKE LENGTH</div>
+            <div class="stat-value interest" id="snakeLength">5</div>
+        </div>
+        <div class="stat">
+            <div class="stat-label">TIME</div>
+            <div class="stat-value" id="gameTime">0:00</div>
+        </div>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-symbol" style="background: #ff8844;">₿</div>
+            <span>Bitcoin (+0.1 BTC)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-symbol" style="background: #44ff44;">£</div>
+            <span>Cash (+£500)</span>
+        </div>
+    </div>
+
+    <div class="game-layout">
+        <div class="game-container">
+            <canvas id="gameCanvas" width="700" height="400"></canvas>
+            <div class="message" id="message"></div>
+            <div class="game-over" id="gameOver">
+                <h2>FINANCIAL COLLAPSE!</h2>
+                <p>The ouroboros caught its tail in the endless debt spiral...</p>
+                <p id="finalStats"></p>
+                <button class="restart-btn" onclick="resetGame()">Refinance Again</button>
+            </div>
+        </div>
+
+        <div class="trading-panel">
+            <div class="panel-title">TRADING LEDGER</div>
+            
+            <div class="portfolio">
+                <div class="portfolio-item">
+                    <span class="portfolio-label">Debt:</span>
+                    <span class="portfolio-value debt" id="debtDisplay">£5,000</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="portfolio-label">Cash:</span>
+                    <span class="portfolio-value cash" id="cashDisplay">£0</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="portfolio-label">Bitcoin:</span>
+                    <span class="portfolio-value bitcoin" id="bitcoinDisplay">0.0 BTC</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="portfolio-label">BTC Price:</span>
+                    <span class="portfolio-value price" id="priceDisplay">£35,000</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="portfolio-label">Interest Rate:</span>
+                    <span class="portfolio-value interest" id="interestDisplay">3.5%</span>
+                </div>
+                <div class="portfolio-item">
+                    <span class="portfolio-label">Portfolio Value:</span>
+                    <span class="portfolio-value" id="totalValue">£0</span>
+                </div>
+            </div>
+
+            <div id="interestWarning" class="interest-warning" style="display: none;">
+                ⚠️ HIGH INTEREST RATE! Consider selling Bitcoin to pay down debt.
+            </div>
+
+            <div class="trading-controls">
+                <div class="sell-section">
+                    <div class="quick-sell">
+                        <button class="quick-btn" onclick="quickSell(0.25)">Sell 25%</button>
+                        <button class="quick-btn" onclick="quickSell(0.5)">Sell 50%</button>
+                        <button class="quick-btn" onclick="quickSell(1.0)">Sell All</button>
+                    </div>
+                    <div class="sell-input">
+                        <input type="number" id="sellAmount" placeholder="BTC amount" step="0.1" min="0">
+                        <button class="sell-btn" onclick="sellBitcoin()">SELL</button>
+                    </div>
+                    
+                    <div class="quick-debt">
+                        <!-- Now same style as quick-sell (unified feel) -->
+                        <button class="quick-btn" onclick="quickPayDebt(0.5)" id="pay50Btn">Pay 50%</button>
+                        <button class="quick-btn" onclick="quickPayDebt(1.0)" id="pay100Btn">Pay All</button>
+                    </div>
+                    <div class="sell-input">
+                        <input type="number" id="payDebtAmount" placeholder="£ debt payment" step="100" min="0">
+                        <button class="sell-btn" onclick="payDebt()" style="background: #44ff44;">PAY DEBT</button>
+                    </div>
+                </div>
+
+                <div class="trade-log" id="tradeLog">
+                    <div class="trade-entry">Ready to trade...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <p><strong>ARROW KEYS/WASD:</strong> Move snake | <strong>MOUSE:</strong> Use trading panel to manage debt</p>
+        <p>• PRIMARY GOAL: Accumulate Bitcoin! • Collect ₿ tokens to increase your Bitcoin score • Collect £ for cash to pay down debt<br>
+        • <strong>More debt = longer snake + faster game!</strong> • Use debt payments strategically to control difficulty • How much Bitcoin can you accumulate?</p>
+    </div>
+
+    <script>
+        // Canvas setup
+        var canvas = document.getElementById('gameCanvas');
+        var ctx = canvas.getContext('2d');
+        var gridSize = 20;
+        var tileCountX = Math.floor(canvas.width / gridSize);
+        var tileCountY = Math.floor(canvas.height / gridSize);
+
+        // Game state
+        var snake = [{x: 10, y: 10}];
+        var bitcoinToken = null;
+        var cashToken = null;
+        var dx = 0;
+        var dy = 0;
+        
+        // Financial state (initial)
+        var debt = 5000;
+        var cash = 0;
+        var bitcoinHoldings = 0;
+        var bitcoinPrice = 35000;
+        var bitcoinMaxPrice = 35000; // Track all-time high for crash calculations
+        var interestRate = 3.5;
+        var score = 0;
+        var difficulty = 1;
+        
+        // Game timing
+        var gameRunning = true;
+        var gameStartTime = Date.now();
+        var lastInterestTime = Date.now();
+        var lastMoveTime = Date.now();
+        var lastPriceUpdate = Date.now();
+        var lastTokenSpawn = Date.now();
+        var moveSpeed = 200;
+
+        // Controls
+        var keyMap = {};
+        window.addEventListener('keydown', function(e) {
+            keyMap[e.key] = true;
+            // Movement mapping (arrow keys and WASD)
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { dx = 0; dy = -1; }
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { dx = 0; dy = 1; }
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { dx = -1; dy = 0; }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { dx = 1; dy = 0; }
+        });
+        window.addEventListener('keyup', function(e) {
+            keyMap[e.key] = false;
+        });
+
+        // Helpers
+        function getRandomPosition() {
+            var pos;
+            var attempts = 0;
+            do {
+                pos = {
+                    x: Math.floor(Math.random() * tileCountX),
+                    y: Math.floor(Math.random() * tileCountY)
+                };
+                attempts++;
+            } while (isOccupied(pos) && attempts < 100);
+            return pos;
+        }
+
+        function isOccupied(pos) {
+            // Check snake
+            for (var i = 0; i < snake.length; i++) {
+                if (snake[i].x === pos.x && snake[i].y === pos.y) {
+                    return true;
+                }
+            }
+            // Check existing tokens
+            if (bitcoinToken && bitcoinToken.x === pos.x && bitcoinToken.y === pos.y) return true;
+            if (cashToken && cashToken.x === pos.x && cashToken.y === pos.y) return true;
+            return false;
+        }
+
+        function spawnTokens() {
+            // Always keep tokens on screen - spawn immediately when collected
+            if (!bitcoinToken) {
+                bitcoinToken = getRandomPosition();
+            }
+            if (!cashToken) {
+                cashToken = getRandomPosition();
+            }
+        }
+
+        function drawGame() {
+            // Clear canvas
+            var gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#000011');
+            gradient.addColorStop(1, '#001122');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = '#004';
+            ctx.lineWidth = 0.5;
+            for (var i = 0; i <= tileCountX; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+            }
+            for (var j = 0; j <= tileCountY; j++) {
+                ctx.beginPath();
+                ctx.moveTo(0, j * gridSize);
+                ctx.lineTo(canvas.width, j * gridSize);
+                ctx.stroke();
+            }
+
+            // Draw snake
+            for (var i = 0; i < snake.length; i++) {
+                var ratio = i / Math.max(snake.length - 1, 1);
+                var red = Math.floor(255 * (1 - ratio * 0.8));
+                var green = Math.floor(60 * (1 - ratio));
+                var blue = Math.floor(60 * (1 - ratio));
+                
+                ctx.fillStyle = 'rgb(' + red + ', ' + green + ', ' + blue + ')';
+                ctx.fillRect(snake[i].x * gridSize + 1, snake[i].y * gridSize + 1, gridSize - 2, gridSize - 2);
+                
+                if (i === 0) {
+                    ctx.fillStyle = '#ff6666';
+                    ctx.fillRect(snake[i].x * gridSize + 3, snake[i].y * gridSize + 3, gridSize - 6, gridSize - 6);
+                }
+            }
+
+            // Draw Bitcoin token
+            if (bitcoinToken) {
+                ctx.fillStyle = '#ff8844';
+                ctx.fillRect(bitcoinToken.x * gridSize, bitcoinToken.y * gridSize, gridSize, gridSize);
+                ctx.fillStyle = '#ffaa00';
+                ctx.fillRect(bitcoinToken.x * gridSize + 2, bitcoinToken.y * gridSize + 2, gridSize - 4, gridSize - 4);
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('₿', bitcoinToken.x * gridSize + gridSize/2, bitcoinToken.y * gridSize + gridSize/2);
+            }
+
+            // Draw Cash token
+            if (cashToken) {
+                ctx.fillStyle = '#44ff44';
+                ctx.fillRect(cashToken.x * gridSize, cashToken.y * gridSize, gridSize, gridSize);
+                ctx.fillStyle = '#66ff66';
+                ctx.fillRect(cashToken.x * gridSize + 2, cashToken.y * gridSize + 2, gridSize - 4, gridSize - 4);
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('£', cashToken.x * gridSize + gridSize/2, cashToken.y * gridSize + gridSize/2);
+            }
+        }
+
+        function updateSnakeLength() {
+            // Adjust snake length based on debt (1 segment per £1000 of debt, minimum 5 segments)
+            var targetLength = Math.max(5, Math.floor(debt / 1000));
+            
+            // Grow snake if debt increased
+            while (snake.length < targetLength) {
+                var tail = snake[snake.length - 1];
+                snake.push({x: tail.x, y: tail.y});
+            }
+            
+            // Shrink snake if debt decreased (from trading)
+            while (snake.length > targetLength && snake.length > 5) {
+                snake.pop();
+            }
+        }
+
+        function moveSnake() {
+            if (dx === 0 && dy === 0) return;
+            
+            var now = Date.now();
+            if (now - lastMoveTime < moveSpeed) return;
+            lastMoveTime = now;
+            
+            var head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+            // Wrap around walls
+            if (head.x < 0) head.x = tileCountX - 1;
+            if (head.x >= tileCountX) head.x = 0;
+            if (head.y < 0) head.y = tileCountY - 1;
+            if (head.y >= tileCountY) head.y = 0;
+
+            snake.unshift(head);
+
+            var collected = false;
+
+            // Check Bitcoin collection
+            if (bitcoinToken && head.x === bitcoinToken.x && head.y === bitcoinToken.y) {
+                bitcoinHoldings += 0.1;
+                bitcoinToken = null;
+                collected = true;
+                showMessage('+0.1 BTC! Total: ' + bitcoinHoldings.toFixed(1) + ' BTC');
+                addTradeLog('Collected 0.1 BTC (Total: ' + bitcoinHoldings.toFixed(1) + ' BTC)');
+            }
+
+            // Check Cash collection
+            if (cashToken && head.x === cashToken.x && head.y === cashToken.y) {
+                cash += 500;
+                cashToken = null;
+                collected = true;
+                showMessage('+£500 cash! Use to pay debt and reduce snake length!');
+                addTradeLog('Collected £500 cash');
+            }
+
+            if (collected) {
+                // Increased debt growth on collection
+                debt += 750; // faster debt accumulation
+                updateSnakeLength(); // Update snake length immediately when debt changes
+                updateUI();
+            }
+
+            // Remove the tail (snake doesn't grow from movement, only from debt)
+            if (!collected || snake.length <= Math.max(5, Math.floor(debt / 1000))) {
+                snake.pop();
+            }
+
+            // Self collision detection
+            for (var i = 1; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+
+        function updateBitcoinPrice() {
+            var now = Date.now();
+            if (now - lastPriceUpdate > 500) { // Update every 500ms for more volatility
+                var gameTimeMinutes = (now - gameStartTime) / 60000;
+                
+                // Base upward trend: £10k per minute
+                var trendPrice = 35000 + (gameTimeMinutes * 10000);
+                
+                // Random crash mechanism - 2% chance per update of major crash
+                if (Math.random() < 0.02 && bitcoinPrice > bitcoinMaxPrice * 0.3) {
+                    // Major crash: 15-85% drop from current price
+                    var crashPercent = 0.15 + Math.random() * 0.7; // 15% to 85% crash
+                    bitcoinPrice *= (1 - crashPercent);
+                    showMessage('BITCOIN CRASH! -' + Math.floor(crashPercent * 100) + '%');
+                    addTradeLog('MARKET CRASH: -' + Math.floor(crashPercent * 100) + '%');
+                } else {
+                    // Normal volatility: trend +/- 20% with slight upward bias
+                    var volatility = (Math.random() - 0.4) * 0.2; // -40% to +60% bias for upward movement
+                    var targetPrice = trendPrice * (1 + volatility);
+                    
+                    // Move towards target price gradually
+                    var changeRate = 0.1; // 10% of the way towards target each update
+                    bitcoinPrice += (targetPrice - bitcoinPrice) * changeRate;
+                }
+                
+                // Update max price tracker
+                if (bitcoinPrice > bitcoinMaxPrice) {
+                    bitcoinMaxPrice = bitcoinPrice;
+                }
+                
+                // Floor at £1000
+                bitcoinPrice = Math.max(bitcoinPrice, 1000);
+                bitcoinPrice = Math.floor(bitcoinPrice);
+                
+                lastPriceUpdate = now;
+                updateUI();
+            }
+        }
+
+        function applyInterest() {
+            var now = Date.now();
+            if (now - lastInterestTime > 3000) { // faster interest application
+                var interest = Math.floor(debt * (interestRate / 100) / 12); // monthly-ish step (faster)
+                debt += interest;
+                lastInterestTime = now;
+                
+                if (interest > 0) {
+                    showMessage('+£' + interest + ' interest charged');
+                    addTradeLog('Interest: +£' + interest + ' debt');
+                }
+                
+                // Update snake length when debt changes due to interest
+                updateSnakeLength();
+                updateUI();
+
+                // Increase difficulty over time
+                if (interestRate < 15) {
+                    interestRate += 0.03; // gradual interest increase
+                }
+            }
+        }
+
+        function updateDifficulty() {
+            var gameTime = Math.floor((Date.now() - gameStartTime) / 1000);
+            var debtLevel = Math.floor(debt / 1000);
+            
+            // Difficulty increases with both time AND debt level
+            difficulty = Math.floor(gameTime / 30) + Math.floor(debtLevel / 5) + 1;
+            
+            // Speed increases with debt level - more debt = faster, harder game
+            var debtSpeedBonus = Math.floor(debtLevel * 3);
+            moveSpeed = Math.max(50, 200 - (difficulty * 15) - debtSpeedBonus);
+            
+            // Interest rate increases with debt level
+            var baseInterest = 3.5 + (debtLevel * 0.1);
+            interestRate = Math.min(baseInterest + (gameTime / 100), 25); // Cap at 25%
+            
+            // Show interest warning
+            var warning = document.getElementById('interestWarning');
+            if (interestRate > 8) {
+                warning.style.display = 'block';
+            } else {
+                warning.style.display = 'none';
+            }
+        }
+
+        // Trading functions
+        function sellBitcoin() {
+            var amount = parseFloat(document.getElementById('sellAmount').value) || 0;
+            if (amount <= 0 || amount > bitcoinHoldings) {
+                showMessage('Invalid sell amount!');
+                return;
+            }
+
+            var proceeds = Math.floor(amount * bitcoinPrice);
+            bitcoinHoldings -= amount;
+            cash += proceeds;
+            
+            showMessage('Sold ' + amount.toFixed(1) + ' BTC for £' + proceeds.toLocaleString() + '.');
+            addTradeLog('SELL: ' + amount.toFixed(1) + ' BTC → £' + proceeds.toLocaleString());
+            
+            document.getElementById('sellAmount').value = '';
+            updateUI();
+        }
+
+        function quickSell(percentage) {
+            if (bitcoinHoldings <= 0) {
+                showMessage('No BTC to sell');
+                return;
+            }
+            var amount = +(bitcoinHoldings * percentage).toFixed(1);
+            amount = Math.min(amount, bitcoinHoldings);
+            if (amount <= 0) return;
+            var proceeds = Math.floor(amount * bitcoinPrice);
+            bitcoinHoldings -= amount;
+            cash += proceeds;
+            showMessage('Sold ' + amount.toFixed(1) + ' BTC for £' + proceeds.toLocaleString());
+            addTradeLog('QUICK SELL: ' + amount.toFixed(1) + ' BTC → £' + proceeds.toLocaleString());
+            updateUI();
+        }
+
+        // New: quickPayDebt will auto-sell BTC if cash is insufficient
+        function quickPayDebt(percentage) {
+            if (debt <= 0) {
+                showMessage('No debt to pay');
+                return;
+            }
+
+            // We want to pay a percentage of the maximum payable amount (min(cash+valueOfAllBTC, debt))
+            var availableCash = cash + Math.floor(bitcoinHoldings * bitcoinPrice);
+            var desiredPayment = Math.floor(Math.min(availableCash, debt) * percentage);
+
+            if (desiredPayment <= 0) {
+                showMessage('Not enough assets to pay that amount');
+                return;
+            }
+
+            // If cash is insufficient, auto-sell BTC to cover difference
+            var needed = desiredPayment - cash;
+            if (needed > 0) {
+                // compute BTC required (round up to 1 decimal place)
+                var btcRequired = Math.ceil((needed / bitcoinPrice) * 10) / 10;
+                btcRequired = Math.min(btcRequired, bitcoinHoldings);
+                if (btcRequired > 0) {
+                    var proceeds = Math.floor(btcRequired * bitcoinPrice);
+                    bitcoinHoldings -= btcRequired;
+                    cash += proceeds;
+                    addTradeLog('AUTO SELL: ' + btcRequired.toFixed(1) + ' BTC → £' + proceeds.toLocaleString());
+                    showMessage('Auto-sold ' + btcRequired.toFixed(1) + ' BTC to fund payment');
+                }
+            }
+
+            // Now perform actual payment (cap at debt and cash)
+            var payment = Math.min(debt, cash, desiredPayment);
+            if (payment <= 0) {
+                showMessage('Unable to fund payment after selling');
+                return;
+            }
+
+            debt -= payment;
+            cash -= payment;
+
+            var percentText = percentage === 1.0 ? 'ALL' : Math.floor(percentage * 100) + '%';
+            showMessage('Paid ' + percentText + ' debt: £' + payment.toLocaleString());
+            addTradeLog('QUICK PAY (' + percentText + '): £' + payment.toLocaleString() + ' (Debt now: £' + debt.toLocaleString() + ')');
+
+            updateSnakeLength();
+            updateUI();
+        }
+
+        function payDebt() {
+            var amount = parseFloat(document.getElementById('payDebtAmount').value) || 0;
+            if (amount <= 0) {
+                showMessage('Enter an amount to pay');
+                return;
+            }
+            if (amount > cash) {
+                showMessage('Insufficient cash - consider selling BTC first or use quick pay');
+                return;
+            }
+            var payment = Math.min(amount, debt, cash);
+            debt -= payment;
+            cash -= payment;
+            showMessage('Paid £' + payment.toLocaleString() + ' debt - Snake shrinking!');
+            addTradeLog('DEBT PAYMENT: £' + payment.toLocaleString() + ' (Debt now: £' + debt.toLocaleString() + ')');
+            document.getElementById('payDebtAmount').value = '';
+            updateSnakeLength();
+            updateUI();
+        }
+
+        function addTradeLog(message) {
+            var log = document.getElementById('tradeLog');
+            var entry = document.createElement('div');
+            entry.className = 'trade-entry';
+            entry.textContent = message;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+            
+            // Keep only last 10 entries
+            while (log.children.length > 10) {
+                log.removeChild(log.firstChild);
+            }
+        }
+
+        function showMessage(text) {
+            var messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.style.opacity = '1';
+            setTimeout(function() {
+                messageEl.style.opacity = '0';
+            }, 2500);
+        }
+
+        function updateUI() {
+            document.getElementById('debtDisplay').textContent = '£' + debt.toLocaleString();
+            document.getElementById('cashDisplay').textContent = '£' + cash.toLocaleString();
+            document.getElementById('bitcoinDisplay').textContent = bitcoinHoldings.toFixed(1) + ' BTC';
+            document.getElementById('priceDisplay').textContent = '£' + bitcoinPrice.toLocaleString();
+            document.getElementById('interestDisplay').textContent = interestRate.toFixed(2) + '%';
+            var totalPortfolio = cash + Math.floor(bitcoinHoldings * bitcoinPrice);
+            document.getElementById('totalValue').textContent = '£' + totalPortfolio.toLocaleString();
+            document.getElementById('score').textContent = bitcoinHoldings.toFixed(1) + ' BTC';
+            document.getElementById('speed').textContent = Math.max(1, Math.floor((200 - moveSpeed) / 20) + 1);
+            document.getElementById('snakeLength').textContent = snake.length;
+            var elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
+            var min = Math.floor(elapsed / 60);
+            var sec = elapsed % 60;
+            document.getElementById('gameTime').textContent = min + ':' + (sec < 10 ? '0' + sec : sec);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('gameOver').style.display = 'block';
+            document.getElementById('finalStats').textContent = 'Final BTC: ' + bitcoinHoldings.toFixed(1) + ' BTC • Time: ' + document.getElementById('gameTime').textContent;
+            addTradeLog('GAME OVER. Final BTC: ' + bitcoinHoldings.toFixed(1));
+        }
+
+        function resetGame() {
+            // reset state but keep some continuity if desired
+            debt = 5000;
+            cash = 0;
+            bitcoinHoldings = 0;
+            bitcoinPrice = 35000;
+            bitcoinMaxPrice = 35000;
+            interestRate = 3.5;
+            score = 0;
+            difficulty = 1;
+            snake = [{x: 10, y: 10}];
+            dx = 0; dy = 0;
+            bitcoinToken = null;
+            cashToken = null;
+            moveSpeed = 200;
+            gameRunning = true;
+            gameStartTime = Date.now();
+            lastInterestTime = Date.now();
+            lastMoveTime = Date.now();
+            lastPriceUpdate = Date.now();
+            lastTokenSpawn = Date.now();
+            document.getElementById('gameOver').style.display = 'none';
+            updateUI();
+            addTradeLog('Game reset');
+            loop(); // start main loop again
+        }
+
+        // Main loop
+        function loop() {
+            if (!gameRunning) return;
+            spawnTokens();
+            moveSnake();
+            updateBitcoinPrice();
+            applyInterest();
+            updateDifficulty();
+            drawGame();
+            updateUI();
+            requestAnimationFrame(loop);
+        }
+
+        // Start the game
+        updateUI();
+        loop();
+    </script>
+</body>
+</html>
+
